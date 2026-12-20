@@ -1,3 +1,10 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#060714">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23151a3a'/%3E%3Cpath d='M12 48C30 54 16 26 44 22' fill='none' stroke='%237df9d0' stroke-width='7' stroke-linecap='round'/%3E%3Ccircle cx='46' cy='20' r='8' fill='%23ffc83d'/%3E%3C/svg%3E">
 <title>Їдемо Полтавою</title>
 <meta name="claude:search" content="Демо застосунку тролейбусів Полтави з картою за справжніми координатами зупинок і популярними місцями. Пошук маршруту з пересадками, карта поїздки, розклад зупинок, квитки та профіль у темному або світлому оформленні. Розклад за WikiRoutes, квитки є прикладами.">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -285,6 +292,7 @@ const city=`<svg class="city" viewBox="0 0 400 90" fill="none" stroke="#6fe3ff" 
 $("splash").innerHTML=`<div class="floor"></div>${city}<div class="orb"><span class="ring3"></span><span class="ring3 in"></span><div class="core">${mark(100,true)}</div></div><b>Їдемо</b><p>ПОЛТАВА</p><div class="load"><i></i></div>`;
 $("splash").onclick=()=>$("splash").hidden=true;
 render();
+new ResizeObserver(()=>{if(wide.matches){view=null;renderSide()}}).observe($("side"));
 let rz;addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(()=>{view=null;render()},150)});
 let drag=null,moved=false;
 $("view").addEventListener("pointerdown",e=>{moved=false;const m=e.target.closest(".stage .map,#side .map");if(m)drag={x:e.clientX,y:e.clientY,v:[...view],k:Math.max(view[2]/m.clientWidth,view[3]/m.clientHeight),m}});
@@ -293,3 +301,6 @@ addEventListener("pointerup",()=>drag=null);addEventListener("pointercancel",()=
 document.addEventListener("click",e=>{if(moved){e.stopPropagation();moved=false}},true);
 setInterval(()=>{if(!auto||time===kyiv()||document.activeElement?.tagName==="INPUT")return;time=kyiv();if(["trip","board","results"].includes(page))render()},10000);
 </script>
+
+</body>
+</html>
