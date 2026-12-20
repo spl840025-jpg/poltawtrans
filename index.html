@@ -1,0 +1,295 @@
+<title>Їдемо Полтавою</title>
+<meta name="claude:search" content="Демо застосунку тролейбусів Полтави з картою за справжніми координатами зупинок і популярними місцями. Пошук маршруту з пересадками, карта поїздки, розклад зупинок, квитки та профіль у темному або світлому оформленні. Розклад за WikiRoutes, квитки є прикладами.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Unbounded:wght@600;700&display=swap">
+<style>
+/* Layout: карта на весь екран, функції у скляних шарах знизу, плаваючий док */
+:root{color-scheme:dark;--bg:#060714;--fg:#f5f6ff;--mut:#a3a9ca;--acc:#7df9d0;--accfg:#04231a;--blue:#8d9bff;--sky:#6fe3ff;--river:#1b4a86;--sur:#10132a;--line:rgba(255,255,255,.1);--glass:rgba(255,255,255,.075);--glass2:rgba(22,24,52,.55);--hi:rgba(255,255,255,.45);--page:#02030a;--a1:#4b3df0;--a2:#00b8a9;--a3:#d9468f}
+:root[data-look="light"]{color-scheme:light;--bg:#eef1fb;--fg:#10142b;--mut:#58607f;--acc:#0c8f72;--accfg:#fff;--blue:#4a57e8;--sky:#0780a6;--river:#a9d4fb;--sur:#e4e9f8;--line:rgba(20,30,80,.12);--glass:rgba(255,255,255,.55);--glass2:rgba(255,255,255,.6);--hi:#fff;--page:#d5d9ea;--a1:#b8b0ff;--a2:#9ff0e2;--a3:#ffc2dd}
+[hidden]{display:none!important}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--page);color:var(--fg);font:15px/1.4 -apple-system,BlinkMacSystemFont,"Onest",system-ui,sans-serif;display:flex;justify-content:center;align-items:center;overflow:hidden}
+.phone{position:relative;width:100%;height:100%;background:var(--bg);overflow:hidden;isolation:isolate}
+@media(min-width:600px){.phone{width:400px;height:min(100% - 32px,840px);border-radius:52px;border:7px solid #1b1d29;box-shadow:0 0 0 1px #555a70,0 40px 100px rgba(40,30,160,.35)}}
+.phone::before{content:"";position:absolute;inset:-25%;z-index:-1;background:radial-gradient(circle at 25% 28%,var(--a1),transparent 34%),radial-gradient(circle at 80% 48%,var(--a2),transparent 30%),radial-gradient(circle at 35% 80%,var(--a3),transparent 30%);opacity:.5;animation:aurora 16s ease-in-out infinite alternate}
+@keyframes aurora{to{transform:translate(7%,-5%) rotate(14deg)}}
+#view{position:absolute;inset:0;overflow-y:auto;scrollbar-width:none;padding-bottom:104px}
+#view.in{animation:in .4s cubic-bezier(.2,1.3,.4,1)}
+@keyframes in{from{transform:scale(.96) translateY(14px);opacity:.3}}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0;text-align:left;transition:transform .2s cubic-bezier(.3,1.8,.5,1)}
+button:active{transform:scale(.94)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+h2{font-size:21px;font-weight:700;margin:24px 20px 12px;letter-spacing:-.02em}
+.glass,.card,.round,.pill,.field,.ticket,nav,.sheet,.seg{background:var(--glass);-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);border:1px solid var(--line);box-shadow:inset 0 1px 0 -0.5px var(--hi),inset 0 -8px 18px -14px var(--hi),0 10px 30px -14px rgba(0,0,0,.5)}
+.bar{display:flex;align-items:center;gap:10px;padding:18px 16px 12px}
+.bar .grow{flex:1;min-width:0}
+.big{font-size:30px;font-weight:800;letter-spacing:-.03em}
+.round{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;flex:none}
+.pill{border-radius:99px;padding:10px 16px;font-weight:600;display:inline-flex;gap:7px;align-items:center;white-space:nowrap}
+.pill.on{background:var(--acc);color:var(--accfg)}
+.pad{padding:0 16px}
+.field{display:flex;align-items:center;gap:13px;width:100%;border-radius:99px;padding:15px 20px;margin-bottom:8px;font-size:16px;font-weight:600}
+.field input{flex:1;min-width:0;background:none;border:0;outline:0;padding:0}
+.field:focus-within{border-color:var(--acc)}
+.dot{width:12px;height:12px;border-radius:50%;flex:none;background:var(--blue);box-shadow:0 0 12px var(--blue)}
+.dot.b{background:var(--acc);box-shadow:0 0 12px var(--acc)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.between{justify-content:space-between}
+.stage{position:relative;height:53%;min-height:300px}
+.stage>svg{position:absolute;inset:0;width:100%;height:100%}
+.float{position:absolute;left:16px;right:16px;top:16px;display:flex;justify-content:space-between;gap:8px}
+.map{display:block;width:100%;height:auto}
+.map text{fill:var(--fg);font:600 13px system-ui,sans-serif;paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.stage .map{height:100%}
+.stage .map text{font-size:17px}
+[data-stop]{cursor:pointer}
+.glow{filter:drop-shadow(0 0 5px currentColor)}
+.flow{stroke-dasharray:2 14;animation:flow 1s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-16}}
+.sheet{position:relative;margin:-18px 8px 0;border-radius:36px;padding:10px 0 16px}
+.grab{width:40px;height:5px;border-radius:4px;background:var(--mut);opacity:.5;margin:0 auto 12px}
+.ask{display:flex;align-items:center;gap:12px;width:calc(100% - 24px);margin:0 12px;padding:8px 8px 8px 20px;border-radius:99px;background:var(--fg);color:var(--bg);font-size:19px;font-weight:700}
+.ask span{flex:1}
+.ask i{width:46px;height:46px;border-radius:50%;background:var(--acc);color:var(--accfg);display:grid;place-items:center}
+.from{display:flex;gap:10px;align-items:center;padding:0 22px 12px;font-size:13px;color:var(--mut)}
+.scroll{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:12px 12px 2px}
+.scroll>*{flex:none}
+.mini{width:170px;border-radius:24px;padding:14px;background:var(--glass);border:1px solid var(--line)}
+.mini b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mut{color:var(--mut);font-size:13px}
+.sky{color:var(--sky)}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);border-radius:99px;padding:4px;margin:4px 16px 14px}
+.seg button{text-align:center;padding:9px 4px;border-radius:99px;font-size:13px;font-weight:600}
+.seg button[aria-pressed="true"]{background:var(--glass);box-shadow:inset 0 1px 0 var(--hi),0 4px 14px rgba(0,0,0,.25)}
+.card{display:block;width:calc(100% - 32px);margin:0 16px 12px;border-radius:30px;padding:16px}
+.card.best{border-color:var(--acc);box-shadow:inset 0 1px 0 var(--hi),0 0 34px -10px var(--acc)}
+.opt{display:grid;grid-template-columns:76px minmax(0,1fr);gap:14px;align-items:center}
+.ring{width:76px;height:76px;border-radius:50%;background:conic-gradient(var(--acc) calc(var(--p)*1%),var(--line) 0);display:grid;place-items:center;position:relative;text-align:center;line-height:1.1}
+.ring::before{content:"";position:absolute;inset:6px;border-radius:50%;background:var(--sur)}
+.ring span{position:relative;font-size:11px;color:var(--mut)}
+.ring b{display:block;font-size:23px;color:var(--fg)}
+.num{font-size:26px;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.chip{display:inline-flex;gap:4px;align-items:center;background:var(--c);color:#fff;border-radius:99px;padding:4px 10px;font-weight:700;font-size:13px;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 0 14px -4px var(--c)}
+.tl{display:grid;grid-template-columns:48px 14px minmax(0,1fr);gap:12px;padding:0 20px;font-variant-numeric:tabular-nums}
+.tl>i{width:6px;justify-self:center;background:var(--c,var(--line));border-radius:6px;box-shadow:0 0 12px var(--c,transparent)}
+.tl>div{padding:6px 0}
+.tl time{display:flex;flex-direction:column;justify-content:space-between;padding:6px 0;font-weight:700}
+summary{color:var(--mut);font-size:13px;margin:8px 0;cursor:pointer}
+.cta{display:block;width:calc(100% - 32px);margin:16px 16px 0;padding:17px;border-radius:99px;background:var(--acc);color:var(--accfg);font-weight:800;text-align:center;box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 8px 30px -10px var(--acc)}
+.item{display:flex;gap:14px;align-items:center;width:100%;padding:14px 20px;border-bottom:1px solid var(--line)}
+.item .grow{flex:1;min-width:0}
+.next{margin:6px 16px 12px;text-align:center;padding:22px 16px}
+.next .num{font-size:64px;line-height:1.1;color:var(--acc);text-shadow:0 0 30px var(--acc)}
+.wallet{margin:0 16px;border-radius:32px;padding:22px;color:#fff;background:linear-gradient(120deg,#5b4bff,#00b3a4 50%,#e0528f);background-size:220% 100%;animation:holo 7s ease-in-out infinite alternate;box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 20px 40px -20px #5b4bff}
+@keyframes holo{to{background-position:100% 0}}
+.wallet .num{font-size:40px;display:block;margin:14px 0}
+.wallet button{background:rgba(255,255,255,.22);border:1px solid rgba(255,255,255,.5)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 16px}
+.ticket{border-radius:26px;padding:16px;display:grid;gap:6px;justify-items:start}
+.ticket .num{color:var(--acc);font-size:24px}
+nav{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));display:flex;gap:4px;border-radius:99px;padding:6px;background:var(--glass2);z-index:2}
+nav button{display:flex;align-items:center;justify-content:center;gap:8px;height:50px;min-width:62px;padding:0 18px;border-radius:99px;font-weight:700;color:var(--mut)}
+nav button span{display:none}
+nav button[aria-current="page"]{background:var(--fg);color:var(--bg)}
+nav button[aria-current="page"] span{display:inline}
+#toast{position:absolute;left:20px;right:20px;bottom:96px;background:var(--fg);color:var(--bg);border-radius:24px;padding:13px 18px;font-weight:600;text-align:center;z-index:3}
+#splash{position:absolute;inset:0;z-index:5;overflow:hidden;background:radial-gradient(ellipse at 50% 38%,#24207a 0,#0a0b24 48%,#02030a 80%);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;animation:bye .6s 2.8s forwards}
+#splash .floor{position:absolute;left:-60%;right:-60%;bottom:0;height:42%;transform:perspective(260px) rotateX(62deg);transform-origin:bottom;background:linear-gradient(#6fe3ff66 1px,transparent 1px) 0 0/100% 34px,linear-gradient(90deg,#6fe3ff55 1px,transparent 1px) 50% 0/34px 100%;-webkit-mask:linear-gradient(transparent,#000 60%);mask:linear-gradient(transparent,#000 60%);animation:drive .7s linear infinite}
+@keyframes drive{to{background-position:0 34px,50% 0}}
+#splash .orb{position:relative;width:230px;height:230px;display:grid;place-items:center;animation:pop 1s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes pop{from{transform:scale(.5);opacity:0}}
+#splash .ring3{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,transparent 0 40%,#7df9d0,#8d9bff,#d9468f,transparent 92%);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 0);mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 0);animation:spin 2.2s linear infinite}
+#splash .ring3.in{inset:18px;animation:spin 3.4s linear infinite reverse;opacity:.7}
+@keyframes spin{to{transform:rotate(1turn)}}
+#splash .core{width:156px;height:156px;border-radius:44px;display:grid;place-items:center;background:linear-gradient(145deg,rgba(255,255,255,.2),rgba(255,255,255,.03));border:1px solid rgba(255,255,255,.28);box-shadow:inset 0 1px 0 rgba(255,255,255,.7),inset 0 -20px 40px -20px #7df9d0,0 0 70px -6px #5b4bff;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+#splash b{font:700 40px "Unbounded",system-ui,sans-serif;margin-top:26px;background:linear-gradient(90deg,#fff,#7df9d0,#8d9bff,#fff);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 2.4s linear infinite,rise .7s .35s both}
+@keyframes shine{to{background-position:-250% 0}}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}}
+#splash p{margin:8px 0 0;font-size:13px;letter-spacing:.5em;padding-left:.5em;color:#a9b4ee;animation:rise .7s .55s both}
+#splash .load{width:170px;height:4px;border-radius:4px;background:#ffffff1f;margin-top:30px;overflow:hidden;z-index:1}
+#splash .load i{display:block;height:100%;background:linear-gradient(90deg,#7df9d0,#8d9bff);box-shadow:0 0 12px #7df9d0;animation:load 2.6s cubic-bezier(.5,0,.3,1) both}
+@keyframes load{from{width:0}}
+#splash .city{position:absolute;bottom:9%;left:0;width:100%;filter:drop-shadow(0 0 6px #6fe3ff)}
+.draw{stroke-dasharray:200;animation:draw 1s ease-out}
+@keyframes draw{from{stroke-dashoffset:200}}
+@keyframes bye{to{opacity:0;visibility:hidden;transform:scale(1.15)}}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-iteration-count:1!important}}
+.zoom{position:absolute;right:12px;bottom:12px;display:grid;gap:6px;z-index:1}
+.zoom .round{font-size:22px;text-align:center}
+.stage svg{touch-action:none}
+#side{display:none}
+@media(min-width:900px){
+body{display:block}
+.phone{width:100%;height:100%;border:0;border-radius:0;box-shadow:none;display:grid;grid-template-columns:minmax(400px,460px) minmax(0,1fr)}
+#view{position:relative;inset:auto;height:100%;grid-column:1;grid-row:1}
+#side{display:block;position:relative;grid-column:2;grid-row:1;margin:16px 16px 16px 0;border-radius:36px;overflow:hidden;background:var(--glass);border:1px solid var(--line)}
+#side .map{width:100%;height:100%;touch-action:none;cursor:grab}
+#side .zoom{position:absolute;right:16px;bottom:16px}
+nav{left:230px}
+.stage{height:auto;min-height:0}
+.stage>.map,.stage>.zoom{display:none}
+.float{position:static;padding:16px}
+.dmap .map{display:none}.dmap{height:76px}
+.dmap~.sheet{margin-top:0}
+#toast{right:auto;width:420px}
+}
+</style>
+<div class="phone"><main id="view"></main><aside id="side" aria-label="Карта"></aside><nav id="nav"></nav><div id="toast" role="status" hidden></div><div id="splash"></div></div>
+<script>
+const S={"Південний вокзал": [49.582609, 34.594209], "Вул. Богдана Хмельницького": [49.57972, 34.583282], "Оптика": [49.577779, 34.578455], "Млинзавод": [49.578436, 34.57618], "Миколаївська церква": [49.580999, 34.565228], "Будинок побуту": [49.58475, 34.557198], "Корпусний парк": [49.588291, 34.552361], "Кадетський корпус": [49.591063, 34.551259], "Майдан Незалежності": [49.591917, 34.546284], "Університет": [49.594351, 34.541735], "Школа №5": [49.59663, 34.536939], "Площа Київська": [49.59876, 34.532358], "Демітекс": [49.599866, 34.516617], "Завод «ЗБВ»": [49.599949, 34.508806], "Школа №11": [49.599984, 34.500722], "Мікрорайон Браїлки": [49.599849, 34.495588], "Новозаводська": [49.599571, 34.488094], "Завод «Хіммаш»": [49.599977, 34.480707], "Завод ГРЛ": [49.599946, 34.473878], "ОЦЕВУМ": [49.596279, 34.536252], "Вул. Сінна": [49.594031, 34.541048], "Будинок зв’язку": [49.588074, 34.550812], "Краєзнавчий музей": [49.584097, 34.558209], "Вул. 1100-річчя Полтави": [49.586358, 34.551299], "Вул. Шевченка": [49.582501, 34.547136], "Вул. Героїв-чорнобильців": [49.580727, 34.544889], "Школа №27": [49.578247, 34.540962], "Вул. Героїв АТО": [49.57325, 34.535259], "Вул. Лялі Убийвовк": [49.570486, 34.533486], "Вул. Гетьмана Сагайдачного": [49.567512, 34.531113], "Полтавагазвидобування": [49.562637, 34.526671], "Автотраса": [49.558754, 34.523217], "Вул. Данила Апостола": [49.555372, 34.520057], "Склозавод": [49.551182, 34.516162], "Геофізика": [49.544683, 34.506469], "Вул. Геологічна": [49.542818, 34.502408], "с. Розсошенці": [49.540997, 34.497811], "Школа №23": [49.563556, 34.527969], "Пров. Нестора Городовенка": [49.569234, 34.532889], "Вул. Панаса Мирного": [49.573193, 34.535594], "Парк Котляревського": [49.576002, 34.53797], "Вул. Патріарха Мстислава": [49.578647, 34.542153], "Медичний університет": [49.581238, 34.54609], "Автовокзал": [49.566308, 34.493358], "Сади-1": [49.573085, 34.492677], "Бібліотека": [49.581871, 34.492081], "Пров. Латишева": [49.585986, 34.492409], "Вул. Великотирнівська": [49.589801, 34.492258], "Промбаза": [49.598574, 34.494603], "Фарфоровий завод": [49.599634, 34.510683], "Завод «Продмаш»": [49.59959, 34.517673], "Школа №28": [49.566009, 34.499634], "Вул. 23 Вересня": [49.565744, 34.505755], "Торговий центр": [49.565428, 34.513802], "Мотель": [49.565348, 34.519488], "Поліклініка №4": [49.565636, 34.523984], "Вул. Алмазна": [49.565685, 34.512085], "Поліклініка": [49.566249, 34.499109], "Вул. Героїв України": [49.570145, 34.49228], "Пров. Лікаря Мальцева": [49.585311, 34.491861], "Мікрорайон Левада": [49.569091, 34.575579], "Вул. Південна": [49.565925, 34.575294], "Пр. Миколи Вавілова": [49.565222, 34.581828], "Вул. Володимира Івасюка": [49.568336, 34.586683], "Дитяча поліклініка": [49.572577, 34.586661], "Мікрорайон Левада (на вимогу)": [49.576226, 34.586661], "Турбомеханічний завод": [49.602967, 34.530309], "Вул. Дослідна": [49.60862, 34.530115], "Інститут зв’язку": [49.613641, 34.529611], "Вул. Вокзальна": [49.601754, 34.530041]};
+const L=[{"n":"Т2","k":"Тролейбус","c":"#10a878","p":18,"note":"будні: часи відправлення з кінцевої","loop":false,"dirs":[{"s":["Південний вокзал","Вул. Богдана Хмельницького","Оптика","Млинзавод","Миколаївська церква","Будинок побуту","Вул. 1100-річчя Полтави","Вул. Шевченка","Вул. Героїв-чорнобильців","Школа №27","Вул. Героїв АТО","Вул. Лялі Убийвовк","Вул. Гетьмана Сагайдачного","Полтавагазвидобування","Автотраса","Вул. Данила Апостола","Склозавод","Геофізика","Вул. Геологічна","с. Розсошенці"],"t":[343,357,385,399,413,427,441,455,469,484,497,511,525,538,551,581,608,637,721,741,765,784,805,825,849,888,908,921,933,952,971,991,1006,1021,1054,1067,1090,1108,1129,1149,1169,1189,1209,1229,1249]},{"s":["с. Розсошенці","Вул. Геологічна","Геофізика","Склозавод","Вул. Данила Апостола","Автотраса","Школа №23","Вул. Гетьмана Сагайдачного","Пров. Нестора Городовенка","Вул. Панаса Мирного","Парк Котляревського","Вул. Патріарха Мстислава","Медичний університет","Вул. Шевченка","Вул. 1100-річчя Полтави","Краєзнавчий музей","Миколаївська церква","Млинзавод","Оптика","Вул. Богдана Хмельницького","Південний вокзал"],"t":[385,399,413,427,441,455,469,483,496,510,526,539,566,580,595,636,658,679,699,723,741,763,783,807,828,846,867,891,910,929,950,964,979,1012,1025,1048,1066,1088,1109,1129,1134,1149,1169,1189,1209,1229,1249]}]},{"n":"Т4","k":"Тролейбус","c":"#3b7bff","p":18,"note":"перший і останній рейс справжні, інтервал ≈15 хв","loop":false,"dirs":[{"s":["Південний вокзал","Вул. Богдана Хмельницького","Оптика","Млинзавод","Миколаївська церква","Будинок побуту","Корпусний парк","Кадетський корпус","Майдан Незалежності","Університет","Школа №5","Площа Київська","Демітекс","Завод «ЗБВ»","Школа №11","Мікрорайон Браїлки","Новозаводська","Завод «Хіммаш»","Завод ГРЛ"],"t":[354,369,384,399,414,429,444,459,474,489,504,519,534,549,564,579,594,609,624,639,654,669,684,699,714,729,744,759,774,789,804,819,834,849,864,879,894,909,924,939,954,969,984,999,1014,1029,1044,1059,1074,1089,1104,1119,1134,1149,1164,1179,1194,1209,1224,1239,1254,1269]},{"s":["Завод ГРЛ","Завод «Хіммаш»","Новозаводська","Мікрорайон Браїлки","Школа №11","Фарфоровий завод","Завод «Продмаш»","Площа Київська","ОЦЕВУМ","Вул. Сінна","Будинок зв’язку","Краєзнавчий музей","Миколаївська церква","Млинзавод","Оптика","Вул. Богдана Хмельницького","Південний вокзал"],"t":[366,381,396,411,426,441,456,471,486,501,516,531,546,561,576,591,606,621,636,651,666,681,696,711,726,741,756,771,786,801,816,831,846,861,876,891,906,921,936,951,966,981,996,1011,1026,1041,1056,1071,1086,1101,1116,1131,1146,1161,1176,1191,1206,1221,1236]}]},{"n":"Т5","k":"Тролейбус","c":"#e8662a","p":18,"note":"кожні 10 хв, 05:30–22:30","loop":true,"dirs":[{"s":["Автовокзал","Сади-1","Бібліотека","Пров. Латишева","Вул. Великотирнівська","Промбаза","Школа №11","Фарфоровий завод","Завод «Продмаш»","Площа Київська","ОЦЕВУМ","Вул. Сінна","Будинок зв’язку","Вул. 1100-річчя Полтави","Вул. Шевченка","Вул. Героїв-чорнобильців","Школа №27","Вул. Героїв АТО","Вул. Лялі Убийвовк","Вул. Гетьмана Сагайдачного","Поліклініка №4","Мотель","Вул. Алмазна","Вул. 23 Вересня","Поліклініка","Автовокзал"],"t":[330,340,350,360,370,380,390,400,410,420,430,440,450,460,470,480,490,500,510,520,530,540,550,560,570,580,590,600,610,620,630,640,650,660,670,680,690,700,710,720,730,740,750,760,770,780,790,800,810,820,830,840,850,860,870,880,890,900,910,920,930,940,950,960,970,980,990,1000,1010,1020,1030,1040,1050,1060,1070,1080,1090,1100,1110,1120,1130,1140,1150,1160,1170,1180,1190,1200,1210,1220,1230,1240,1250,1260,1270,1280,1290,1300,1310,1320,1330,1340,1350]}]},{"n":"Т6","k":"Тролейбус","c":"#9b5cf0","p":18,"note":"кожні 55 хв, 06:00–22:30","loop":false,"dirs":[{"s":["Південний вокзал","Вул. Богдана Хмельницького","Оптика","Млинзавод","Миколаївська церква","Будинок побуту","Вул. 1100-річчя Полтави","Вул. Шевченка","Вул. Героїв-чорнобильців","Школа №27","Вул. Героїв АТО","Вул. Лялі Убийвовк","Вул. Гетьмана Сагайдачного","Поліклініка №4","Мотель","Вул. Алмазна","Вул. 23 Вересня","Поліклініка","Автовокзал","Вул. Героїв України","Сади-1","Бібліотека","Пров. Латишева","Вул. Великотирнівська","Промбаза","Мікрорайон Браїлки","Новозаводська","Завод «Хіммаш»","Завод ГРЛ"],"t":[360,415,470,525,580,635,690,745,800,855,910,965,1020,1075,1130,1185,1240,1295,1350]},{"s":["Завод ГРЛ","Завод «Хіммаш»","Новозаводська","Промбаза","Вул. Великотирнівська","Пров. Лікаря Мальцева","Бібліотека","Сади-1","Вул. Героїв України","Автовокзал","Школа №28","Вул. 23 Вересня","Торговий центр","Мотель","Поліклініка №4","Вул. Гетьмана Сагайдачного","Пров. Нестора Городовенка","Вул. Панаса Мирного","Парк Котляревського","Вул. Патріарха Мстислава","Медичний університет","Вул. Шевченка","Вул. 1100-річчя Полтави","Краєзнавчий музей","Миколаївська церква","Млинзавод","Оптика","Вул. Богдана Хмельницького","Південний вокзал"],"t":[360,415,470,525,580,635,690,745,800,855,910,965,1020,1075,1130,1185,1240,1295,1350]}]},{"n":"Т7","k":"Тролейбус","c":"#e0487f","p":18,"note":"кожні 20 хв, 06:00–22:15","loop":false,"dirs":[{"s":["Інститут зв’язку","Вул. Дослідна","Вул. Вокзальна","Демітекс","Завод «ЗБВ»","Школа №11","Мікрорайон Браїлки","Промбаза","Вул. Великотирнівська","Пров. Лікаря Мальцева","Бібліотека","Сади-1","Вул. Героїв України","Автовокзал","Школа №28","Вул. 23 Вересня","Торговий центр","Мотель","Поліклініка №4","Полтавагазвидобування","Автотраса","Вул. Данила Апостола","Склозавод","Геофізика","Вул. Геологічна","с. Розсошенці"],"t":[360,380,400,420,440,460,480,500,520,540,560,580,600,620,640,660,680,700,720,740,760,780,800,820,840,860,880,900,920,940,960,980,1000,1020,1040,1060,1080,1100,1120,1140,1160,1180,1200,1220,1240,1260,1280,1300,1320]},{"s":["с. Розсошенці","Вул. Геологічна","Геофізика","Склозавод","Вул. Данила Апостола","Автотраса","Школа №23","Поліклініка №4","Мотель","Вул. Алмазна","Вул. 23 Вересня","Поліклініка","Автовокзал","Вул. Героїв України","Сади-1","Бібліотека","Пров. Латишева","Вул. Великотирнівська","Промбаза","Школа №11","Фарфоровий завод","Завод «Продмаш»","Турбомеханічний завод","Вул. Дослідна","Інститут зв’язку"],"t":[360,380,400,420,440,460,480,500,520,540,560,580,600,620,640,660,680,700,720,740,760,780,800,820,840,860,880,900,920,940,960,980,1000,1020,1040,1060,1080,1100,1120,1140,1160,1180,1200,1220,1240,1260,1280,1300,1320]}]},{"n":"Т12","k":"Тролейбус","c":"#c99a1e","p":18,"note":"кожні 15 хв, 06:00–22:30","loop":false,"dirs":[{"s":["Мікрорайон Левада","Вул. Південна","Пр. Миколи Вавілова","Вул. Володимира Івасюка","Дитяча поліклініка","Мікрорайон Левада (на вимогу)","Вул. Богдана Хмельницького","Оптика","Млинзавод","Миколаївська церква","Будинок побуту","Корпусний парк","Кадетський корпус","Майдан Незалежності","Університет","Школа №5","Площа Київська","Турбомеханічний завод","Вул. Дослідна","Інститут зв’язку"],"t":[360,375,390,405,420,435,450,465,480,495,510,525,540,555,570,585,600,615,630,645,660,675,690,705,720,735,750,765,780,795,810,825,840,855,870,885,900,915,930,945,960,975,990,1005,1020,1035,1050,1065,1080,1095,1110,1125,1140,1155,1170,1185,1200,1215,1230,1245,1260,1275,1290,1305,1320,1335,1350]},{"s":["Інститут зв’язку","Вул. Дослідна","Вул. Вокзальна","Площа Київська","ОЦЕВУМ","Вул. Сінна","Будинок зв’язку","Краєзнавчий музей","Миколаївська церква","Млинзавод","Оптика","Вул. Богдана Хмельницького","Мікрорайон Левада (на вимогу)","Дитяча поліклініка","Вул. Володимира Івасюка","Пр. Миколи Вавілова","Вул. Південна","Мікрорайон Левада"],"t":[360,375,390,405,420,435,450,465,480,495,510,525,540,555,570,585,600,615,630,645,660,675,690,705,720,735,750,765,780,795,810,825,840,855,870,885,900,915,930,945,960,975,990,1005,1020,1035,1050,1065,1080,1095,1110,1125,1140,1155,1170,1185,1200,1215,1230,1245,1260,1275,1290,1305,1320,1335,1350]}]},{"n":"Т15","k":"Тролейбус","c":"#0fa3b8","p":18,"note":"кожні 10 хв, 05:30–22:30","loop":true,"dirs":[{"s":["Автовокзал","Школа №28","Вул. 23 Вересня","Торговий центр","Мотель","Поліклініка №4","Вул. Гетьмана Сагайдачного","Пров. Нестора Городовенка","Вул. Панаса Мирного","Парк Котляревського","Вул. Патріарха Мстислава","Медичний університет","Вул. Шевченка","Корпусний парк","Майдан Незалежності","Університет","Школа №5","Площа Київська","Демітекс","Завод «ЗБВ»","Школа №11","Мікрорайон Браїлки","Промбаза","Вул. Великотирнівська","Пров. Лікаря Мальцева","Бібліотека","Сади-1","Вул. Героїв України","Автовокзал"],"t":[330,340,350,360,370,380,390,400,410,420,430,440,450,460,470,480,490,500,510,520,530,540,550,560,570,580,590,600,610,620,630,640,650,660,670,680,690,700,710,720,730,740,750,760,770,780,790,800,810,820,830,840,850,860,870,880,890,900,910,920,930,940,950,960,970,980,990,1000,1010,1020,1030,1040,1050,1060,1070,1080,1090,1100,1110,1120,1130,1140,1150,1160,1170,1180,1190,1200,1210,1220,1230,1240,1250,1260,1270,1280,1290,1300,1310,1320,1330,1340,1350]}]}];
+const PLACES=[["Південний вокзал", "Південний вокзал", "потяги"], ["Автовокзал", "Автовокзал", "міжміські автобуси"], ["Корпусний парк", "Корпусний парк", "центр, прогулянки"], ["ТРЦ «Київ»", "Площа Київська", "покупки"], ["ТРЦ «Екватор»", "Мікрорайон Браїлки", "покупки, кіно"], ["ТРЦ «Конкорд»", "Вул. Патріарха Мстислава", "покупки, кіно"], ["Київський вокзал", "Вул. Вокзальна", "потяги, пішки від зупинки"], ["Університети", "Університет", "навчання"], ["Обласна лікарня", "Медичний університет", "лікарня та медуніверситет"], ["Парк Котляревського", "Парк Котляревського", "відпочинок"]];
+const $=id=>document.getElementById(id);
+const hm=m=>String(Math.floor(m/60)%24).padStart(2,"0")+":"+String(m%60).padStart(2,"0");
+const chip=l=>`<span class="chip" style="--c:${l.c}">${ic("trolley",14)}${l.n}</span>`;
+let from="Південний вокзал",to=null,sort="fast",opts=[],sel=0,time=kyiv(),auto=true,field="to",tab="trip",stack=[];
+function mins(s){const[h,m]=s.split(":").map(Number);return h*60+m}
+function kyiv(){return mins(new Intl.DateTimeFormat("uk-UA",{timeZone:"Europe/Kyiv",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(new Date()))}
+const dur=m=>m<60?m+" хв":Math.floor(m/60)+" год"+(m%60?" "+m%60+" хв":"");
+function meters(a,b){const[p,q]=S[a],[r,s]=S[b];return Math.hypot((p-r)*111320,(q-s)*72200)}
+// час у дорозі між зупинками оцінено за відстанню (≈18 км/год)
+L.forEach(l=>l.dirs.forEach(d=>{d.o=[0];for(let i=1;i<d.s.length;i++)d.o[i]=d.o[i-1]+Math.max(1,Math.round(meters(d.s[i-1],d.s[i])/300+.4))}));
+const NEAR={};for(const a in S)NEAR[a]=Object.keys(S).map(b=>[b,meters(a,b)]).filter(x=>x[1]<=450).map(([b,m])=>[b,Math.ceil(m/75)]);
+function nextTrip(d,i,t){for(let day=0;day<2;day++)for(const m of d.t){const x=day*1440+m+d.o[i];if(x>=t)return x-d.o[i]}return null}
+// пошук по колах: кожне коло додає одну поїздку
+function raptor(a,b,t0,ban){
+ let prev={};for(const[s,w]of NEAR[a])prev[s]={at:t0+w,legs:[],walk:w};
+ const best={},found=[];
+ for(let k=0;k<3;k++){const cur={};
+  for(const l of L){if(ban.has(l.n))continue;for(const d of l.dirs){let trip=null,board=null,bi=0;
+   d.s.forEach((s,i)=>{
+    if(board){const arr=trip+d.o[i];if(arr<(best[s]??1e9)){best[s]=arr;cur[s]={at:arr,legs:[...board.legs,{l,d,i:bi,j:i,dep:trip+d.o[bi],arr,walk:board.walk}]}}}
+    const p=prev[s];if(p){const n=nextTrip(d,i,p.at+(k?1:0));if(n!==null&&(trip===null||n<trip)){trip=n;board=p;bi=i}}
+   })}}
+  let hit=null;for(const[s,w]of NEAR[b]){const c=cur[s];if(c&&(!hit||c.at+w<hit.arr))hit={legs:c.legs,arr:c.at+w,end:w}}
+  if(hit)found.push(hit);
+  prev={};for(const s in cur)for(const[n,w]of NEAR[s]){const at=cur[s].at+w;if(!prev[n]||at<prev[n].at)prev[n]={at,legs:cur[s].legs,walk:w}}
+ }
+ return found;
+}
+function search(a,b,t0){
+ const res={},add=list=>list.forEach(o=>{const key=o.legs.map(g=>g.l.n).join();if(res[key]&&res[key].arr<=o.arr)return;
+  o.legs.forEach(g=>{g.a=g.d.s[g.i];g.b=g.d.s[g.j];g.end=g.d.s[g.d.s.length-1];g.stops=g.d.s.slice(g.i,g.j+1).map((s,x)=>[s,g.dep+g.d.o[g.i+x]-g.d.o[g.i]])});
+  res[key]={...o,dep:o.legs[0].dep,tr:o.legs.length-1,price:o.legs.length*18}});
+ add(raptor(a,b,t0,new Set()));L.forEach(l=>add(raptor(a,b,t0,new Set([l.n]))));
+ const all=Object.values(res),top=Math.min(...all.map(o=>o.arr))+40;
+ const key={fast:o=>[o.arr,o.tr],few:o=>[o.tr,o.arr],cheap:o=>[o.price,o.arr]}[sort];
+ return all.filter(o=>o.arr<=top).sort((x,y)=>{const p=key(x),q=key(y);return p[0]-q[0]||p[1]-q[1]}).slice(0,4);
+}
+const trw=n=>n===0?"без пересадок":n===1?"1 пересадка":n+" пересадки";
+
+const P={trolley:'<path d="M5 17V9a3 3 0 013-3h8a3 3 0 013 3v8H5zM5 12h14M8 20v-3M16 20v-3M9 6L7 2M15 6l-2-4"/>',
+bus:'<path d="M5 17V7a3 3 0 013-3h8a3 3 0 013 3v10H5zM5 11h14M8 20v-3M16 20v-3M8 14h1M15 14h1"/>',
+back:'<path d="M19 12H5M11 6l-6 6 6 6"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 15-5 16 0"/>',
+home:'<path d="M3 11l9-7 9 7M6 10v10h12V10"/>',uni:'<path d="M2 9l10-5 10 5-10 5zM6 11v6c3 3 9 3 12 0v-6"/>',
+pin:'<path d="M12 21s-7-6-7-11a7 7 0 0114 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2"/>',
+swap:'<path d="M8 4v16l-4-4M16 20V4l4 4"/>',route:'<circle cx="6" cy="18" r="2"/><circle cx="17" cy="7" r="3"/><path d="M8 18h7a3 3 0 000-6H9a3 3 0 010-6h5"/>',
+clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',ticket:'<path d="M3 7h18v3a2 2 0 000 4v3H3v-3a2 2 0 000-4zM15 8v8"/>',
+walk:'<circle cx="13" cy="4" r="2"/><path d="M13 8l-2 6 4 3v4M11 14l-3 7M12 9l5 3"/>'};
+const ic=(n,s=22)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]}</svg>`;
+// власний знак: шлях із пересадкою, що веде до соняшника
+const mark=(s,draw)=>`<svg width="${s}" height="${s}" viewBox="0 0 64 64" aria-hidden="true"><path class="${draw?"draw":""}" d="M10 50C32 58 14 24 44 20" fill="none" stroke="#c6f45d" stroke-width="7" stroke-linecap="round"/><circle cx="10" cy="50" r="7" fill="#7c8cff"/>${[0,45,90,135,180,225,270,315].map(a=>`<ellipse cx="46" cy="8" rx="4" ry="7" fill="#ffc83d" transform="rotate(${a} 46 18)"/>`).join("")}<circle cx="46" cy="18" r="6" fill="#5a3416"/></svg>`;
+// Біла альтанка на пагорбі
+const arbor=(x,y,k)=>`<g transform="translate(${x} ${y}) scale(${k})" fill="#fff"><path d="M-48 0h96v7h-96zM-42-52h84v9h-84z"/>${[-36,-22,-8,6,20,32].map(i=>`<rect x="${i}" y="-43" width="5" height="43"/>`).join("")}<path d="M-34-52Q0-80 34-52z"/><rect x="-2" y="-78" width="4" height="12"/></g>`;
+const art=`<svg viewBox="0 0 360 190" preserveAspectRatio="xMaxYMax slice" aria-hidden="true"><circle cx="300" cy="52" r="24" fill="#ffc83d"/><path d="M0 190V150Q90 105 180 150T360 118v72z" fill="#38306b"/>${arbor(282,130,.9)}<path d="M0 190v-22q110-34 210 0t150-20v42z" fill="#1d1c45"/></svg>`;
+const name=i=>i||"";
+const saved={home:"Мікрорайон Левада",uni:"Університет",kp:"Корпусний парк"},recent=[["Південний вокзал","Площа Київська"],["Автовокзал","Корпусний парк"]],tickets=[];
+let boardStop="Корпусний парк",live=false;
+
+const XY=n=>[(S[n][1]-34.53)*7220,(49.577-S[n][0])*11132];
+let view=null;
+const pts=a=>a.map(n=>XY(n).map(Math.round).join(",")).join(" ");
+function bounds(list,pad){const x=list.map(n=>XY(n)[0]),y=list.map(n=>XY(n)[1]);return[Math.min(...x)-pad,Math.min(...y)-pad,Math.max(...x)-Math.min(...x)+2*pad,Math.max(...y)-Math.min(...y)+2*pad]}
+function fit(b,W,H){const r=W/H;let[x,y,w,h]=b;if(w/h<r){const nw=h*r;x-=(nw-w)/2;w=nw}else{const nh=w/r;y-=(nh-h)/2;h=nh}return[x,y,w,h]}
+function mapSvg(o,side){
+ const line=(a,c,w,op,cl="")=>`<polyline class="${cl}" points="${pts(a)}" fill="none" stroke="${c}" stroke-width="${w}" opacity="${op}" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`;
+ let W=370,H=0;if(side){const r=$("side").getBoundingClientRect();W=r.width||900;H=r.height||700}
+ let box=o?bounds(o.legs.flatMap(g=>g.stops.map(x=>x[0])),160):(view||=bounds(PLACES.map(p=>p[1]),140));
+ if(side)box=o?fit(box,W,H):(view=fit(view,W,H));
+ const u=box[2]/W;
+ let h="";L.forEach(l=>l.dirs.forEach(d=>h+=line(d.s,l.c,o?2:3,o?.15:.75)));
+ const dot=(n,r,fill)=>{const[x,y]=XY(n);return`<circle cx="${x}" cy="${y}" r="${r*u}" fill="${fill}" stroke="var(--fg)" stroke-width="${1.5*u}"/>`};
+ const label=(n,t,up)=>{const[x,y]=XY(n);return`<text x="${x}" y="${y+(up?-9:19)*u}" text-anchor="middle" style="font-size:${11*u}px;stroke-width:${3*u}px">${t}</text>`};
+ if(o){o.legs.forEach(g=>{const a=g.stops.map(x=>x[0]);h+=line(a,g.l.c,8,1)+line(a,"#fff",2,.9,"flow");a.forEach(n=>h+=dot(n,2.5,"#fff"))});
+  o.legs.forEach((g,i)=>{h+=dot(g.a,7,"var(--acc)")+label(g.a,g.a,1)});const z=o.legs[o.legs.length-1].b;h+=dot(z,7,"var(--acc)")+label(z,z,0);
+  if(live){const d="M"+o.legs.flatMap(g=>g.stops.map(x=>XY(x[0]).join(" "))).join("L");h+=`<circle r="${9*u}" fill="#ffc83d" stroke="#0b0e1a" stroke-width="${3*u}"><animateMotion dur="14s" repeatCount="indefinite" path="${d}"/></circle>`}
+ }else{
+  const hot=new Set(PLACES.map(p=>p[1]));
+  for(const n in S){const big=hot.has(n)||n===from;h+=`<g data-stop="${n}"><circle cx="${XY(n)[0]}" cy="${XY(n)[1]}" r="${11*u}" fill="transparent"/>${dot(n,n===from?8:big?6:2.5,n===from?"var(--blue)":big?"#ffc83d":"var(--bg)")}</g>`}
+  const shown=[];PLACES.forEach(([t,n])=>{const[x,y]=XY(n),up=!shown.some(([a,b])=>Math.abs(a-x)<120*u&&Math.abs(b-y)<26*u);shown.push([x,y]);h+=label(n,t,up)});
+ }
+ return`<svg class="map" viewBox="${box.join(" ")}" role="img" aria-label="Карта тролейбусів Полтави за координатами зупинок">${h}</svg>`;
+}
+const zoomBtns=`<div class="zoom"><button class="round" data-zoom="0.65" aria-label="Наблизити">+</button><button class="round" data-zoom="1.55" aria-label="Віддалити">−</button></div>`;
+const profileBtn=`<button class="round" data-go="account" aria-label="Профіль">${ic("user")}</button>`;
+const head=(title)=>`<div class="bar"><button class="round" data-back aria-label="Назад">${ic("back")}</button><b class="grow" style="text-align:center">${title}</b><span style="width:44px"></span></div>`;
+const fieldBtn=(f,v)=>`<button class="field" data-field="${f}"><span class="dot ${f==="to"?"b":""}"></span>${v?name(v):f==="to"?"Куди їдемо?":"Звідки?"}</button>`;
+const timePill=()=>`<label class="pill glass">${ic("clock",17)}<input type="time" id="time" value="${hm(time)}" style="background:none;border:0;width:112px;padding:0" aria-label="Час виїзду за Києвом"></label>${auto?"":`<button class="pill on" data-now>Зараз</button>`}`;
+const V={
+trip:()=>`<div class="stage">${mapSvg()}${zoomBtns}<div class="float"><button class="round" data-go="account" aria-label="Профіль">${ic("user")}</button>${timePill()}</div></div>
+ <div class="sheet glass" style="margin-top:0"><div class="grab"></div><button class="from" data-field="from"><span class="dot"></span>Від: <b style="color:var(--fg)">${name(from)}</b> · змінити</button>
+ <button class="ask" data-field="to"><span>Куди їдемо?</span><i>${ic("route")}</i></button>
+ <div class="scroll">${[["home","Дім","home"],["uni","Універ","uni"],["pin","Центр","kp"]].map(([i,t,k])=>`<button class="pill glass" data-to="${saved[k]||k}">${ic(i,18)}${t}</button>`).join("")}<button class="pill glass" data-swap>${ic("swap",18)}Поміняти</button></div>
+ <div class="scroll">${recent.map(([a,b],i)=>`<button class="mini" data-recent="${i}"><span class="mut">Нещодавнє</span><b>${name(b)}</b><span class="mut">від: ${name(a)}</span></button>`).join("")}</div></div>
+ <h2>Куди їдуть найчастіше</h2><p class="mut pad" style="margin-top:-6px">Моя оцінка за типом місць і кількістю відгуків, не статистика поїздок.</p>${PLACES.map(([t,n,w],i)=>`<button class="item" data-to="${n}"><span class="round">${i+1}</span><span class="grow"><b>${t}</b><br><span class="mut">${w} · зуп. ${n}</span></span></button>`).join("")}
+ <p class="mut pad">Лише тролейбуси. Зупинки та розклад: WikiRoutes, оновлення 01.2025, для буднів. Час у дорозі оцінений. Квитки демонстраційні.</p>`,
+search:()=>`${head(field==="to"?"Куди":"Звідки")}<div class="pad"><label class="field"><span class="dot ${field==="to"?"b":""}"></span><input id="q" placeholder="Назва зупинки" autocomplete="off"></label></div><div id="found">${found("")}</div>`,
+results:()=>{opts=search(from,to,time);return`${head("Варіанти")}<div class="pad">${fieldBtn("from",from)}${fieldBtn("to",to)}<div class="row between" style="margin-bottom:10px">${timePill()}<button class="pill glass" data-swap>${ic("swap",17)}Поміняти</button></div></div><div class="seg">${[["fast","Швидше"],["few","Без метушні"],["cheap","Дешевше"]].map(([k,t])=>`<button data-sort="${k}" aria-pressed="${sort===k}">${t}</button>`).join("")}</div>`+(opts.map((o,i)=>`<button class="card opt ${i?"":"best"}" data-opt="${i}"><span class="ring" style="--p:${Math.max(8,100-(o.dep-time)*5)}"><span><b>${o.dep-time<60?o.dep-time:Math.floor((o.dep-time)/60)}</b>${o.dep-time<60?"хв до":"год "+(o.dep-time)%60+" хв"}</span></span><span style="display:block;min-width:0"><span class="row between"><span><span class="num">${o.arr-o.dep}</span> хв</span><b>${hm(o.dep)} – ${hm(o.arr)}</b></span><span class="row" style="gap:4px;margin:8px 0">${o.legs.map(g=>chip(g.l)).join("›")}</span><span class="row between mut"><span>${trw(o.tr)}</span><b>${o.price} грн</b></span></span></button>`).join("")||`<p class="pad mut">${from===to?"Оберіть дві різні зупинки.":"На цей час нічого не знайдено. Спробуйте ранішу годину."}</p>`)},
+detail:()=>{const o=opts[sel];return`<div class="dmap" style="position:relative">${mapSvg(o)}<button class="round" data-back aria-label="Назад" style="position:absolute;left:16px;top:18px">${ic("back")}</button></div><div class="sheet glass"><div class="grab"></div><div class="row between" style="padding:0 20px 14px"><span><span class="num">${o.arr-o.dep}</span> хв</span><b>${hm(o.dep)} – ${hm(o.arr)}</b></div>`+o.legs.map((g,i)=>(g.walk?`<div class="tl"><span></span><i></i><div class="mut">${ic("walk",16)} Пішки ${g.walk} хв до «${g.a}»</div></div>`:"")+(i?`<div class="tl"><span></span><i></i><div class="mut">${ic("walk",16)} Пересадка, разом чекати ${g.dep-o.legs[i-1].arr} хв</div></div>`:"")+`<div class="tl" style="--c:${g.l.c}"><time><span>${hm(g.dep)}</span><span>${hm(g.arr)}</span></time><i></i><div><b>${name(g.a)}</b><div class="row" style="margin-top:8px">${chip(g.l)}<span class="mut">у бік «${name(g.end)}»</span></div><details><summary>Зупинок: ${g.stops.length-1}, ${g.arr-g.dep} хв</summary><div class="mut">${g.stops.slice(1,-1).map(x=>hm(x[1])+" "+name(x[0])).join("<br>")||"Без проміжних зупинок"}</div></details><b>${name(g.b)}</b></div></div>`).join("")+(o.end?`<div class="tl"><span></span><i></i><div class="mut">Пішки ${o.end} хв до «${to}»</div></div>`:"")+`<button class="cta" data-live>${live?"Завершити поїздку":"Поїхали"}</button><button class="cta" data-buy="${o.price}" style="background:var(--glass);color:var(--fg);margin-top:8px;box-shadow:inset 0 1px 0 var(--hi)">Квитки на маршрут: ${o.price} грн</button></div>`},
+board:()=>{const list=[];L.forEach(l=>l.dirs.forEach(d=>d.s.forEach((s,i)=>{if(s!==boardStop||i===d.s.length-1)return;let t=time;for(let k=0;k<2;k++){const x=nextTrip(d,i,t)+d.o[i];list.push({l,x,end:l.loop?"кільцевий, далі "+d.s[i+1]:d.s[d.s.length-1]});t=x+1}})));list.sort((a,b)=>a.x-b.x);const n=list[0],top=["Корпусний парк","Південний вокзал","Автовокзал","Площа Київська","Університет"];
+ return`<div class="bar"><span class="big grow">Зупинки</span><button class="round" data-field="stop" aria-label="Знайти зупинку">${ic("pin")}</button></div><div class="scroll" style="padding:0 16px 12px">${top.concat(top.includes(boardStop)?[]:[boardStop]).map(i=>`<button class="pill ${i===boardStop?"on":"glass"}" data-board="${i}">${i}</button>`).join("")}</div>`+(n?`<div class="card next"><span class="mut">Найближчий з «${boardStop}»</span><div class="num" style="font-size:${n.x-time<60?64:40}px">${dur(n.x-time)}</div><div class="mut" style="margin-bottom:10px">о ${hm(n.x)} за Києвом</div>${chip(n.l)} <b>${n.end}</b></div>`:`<p class="pad mut">Це кінцева зупинка, звідси відправлень немає.</p>`)+list.slice(1,9).map(r=>`<div class="item">${chip(r.l)}<span class="grow"><b>${r.end}</b><br><span class="mut">о ${hm(r.x)}</span></span><b class="sky">${r.x>time?"через "+dur(r.x-time):"зараз"}</b></div>`).join("")},
+tickets:()=>`<div class="bar"><span class="big grow">Гаманець</span><button class="round" data-go="account" aria-label="Профіль">${ic("user")}</button></div><div class="wallet">Баланс · демо<span class="num">${money} ₴</span><button class="pill" data-refill>Поповнити на 100 ₴</button></div><h2>Купити квиток</h2><div class="grid">${[["trolley","Тролейбус","разовий",18],["bus","Автобус","разовий",22],["bus","Маршрутка","разовий",22],["ticket","Усе місто","на добу, демо",60]].map(([i,a,b,p])=>`<button class="ticket" data-buy="${p}">${ic(i,26)}<b>${a}</b><span class="mut">${b}</span><span class="num">${p} ₴</span></button>`).join("")}</div><h2>Мої квитки</h2>`+(tickets.length?tickets.map(p=>`<div class="card"><b>Демо-квиток, ${p} грн</b><br><span class="mut">Не дійсний для проїзду</span></div>`).join(""):`<p class="pad mut">Тут з’являться куплені демо-квитки.</p>`),
+account:()=>`${head("Профіль")}<div style="display:grid;justify-items:center;gap:6px;margin:10px 0 22px">${mark(84)}<b class="big">Пасажир</b><span class="mut">демо-профіль</span></div><div class="card row between"><span>Обране місто</span><b class="sky">Полтава</b></div><button class="card row between" data-go="tickets"><span>Гаманець і квитки</span><b>${money} ₴</b></button><h2>Звідки розклад</h2>${L.map(l=>`<div class="item">${chip(l)}<span class="mut grow">${l.note}</span></div>`).join("")}<h2>Оформлення</h2><div class="seg" style="grid-template-columns:1fr 1fr">${[["dark","Темне"],["light","Світле"]].map(([k,t])=>`<button data-look-set="${k}" aria-pressed="${look===k}">${t}</button>`).join("")}</div>`
+};
+let money=100,look="dark",page="trip";
+function found(q){return Object.keys(S).filter(n=>n.toLowerCase().includes(q.toLowerCase())).sort((a,b)=>a.localeCompare(b,"uk")).map(n=>`<button class="item" data-pick="${n}"><span class="round">${ic("pin")}</span><span class="grow"><b>${n}</b><br><span class="mut">${L.filter(l=>l.dirs.some(d=>d.s.includes(n))).map(l=>l.n).join(", ")}</span></span></button>`).join("")||`<p class="pad mut">Такої зупинки немає.</p>`}
+const wide=matchMedia("(min-width:900px)");
+function renderSide(){const o=wide.matches&&["results","detail"].includes(page)&&opts[sel];
+ $("side").innerHTML=wide.matches?mapSvg(o||null,true)+(o?"":zoomBtns):""}
+function render(anim){
+ const v=$("view");v.innerHTML=V[page]();
+ if(anim){v.scrollTop=0;v.classList.remove("in");void v.offsetWidth;v.classList.add("in")}
+ renderSide();
+ $("nav").hidden=["search","detail","account"].includes(page);
+ $("nav").innerHTML=[["trip","route","Карта"],["board","clock","Зупинки"],["tickets","ticket","Гаманець"]].map(([k,i,t])=>`<button data-go="${k}" ${tab===k?'aria-current="page"':""} aria-label="${t}">${ic(i)}<span>${t}</span></button>`).join("");
+}
+const go=p=>{if(["trip","board","tickets"].includes(p)){tab=p;stack=[]}else stack.push(page);page=p;render(true)};
+const back=()=>{page=stack.pop()||"trip";live=false;render(true)};
+let tt;const toast=m=>{const t=$("toast");t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,2200)};
+function showRoutes(){sel=0;if(from&&to){if(page==="search")page=stack.pop();if(page!=="results")go("results");else render()}else if(page==="search")back();else render()}
+document.querySelector(".phone").addEventListener("click",e=>{
+ const st=e.target.closest("[data-stop]");if(st){if(page==="board"){boardStop=st.dataset.stop;render();return}if(st.dataset.stop===from){toast("Це вже точка відправлення");return}to=st.dataset.stop;showRoutes();return}
+ const b=e.target.closest("button");if(!b)return;const d=b.dataset;
+ if(d.go)go(d.go);else if("back"in d)back();
+ else if(d.field){field=d.field;go("search")}
+ else if(d.pick){if(field==="stop"){boardStop=d.pick;back()}else{if(field==="to")to=d.pick;else from=d.pick;showRoutes()}}
+ else if("now"in d){auto=true;time=kyiv();render()}
+ else if(d.zoom){const k=+d.zoom,[x,y,w,h]=view;view=[x+w*(1-k)/2,y+h*(1-k)/2,w*k,h*k];render()}
+ else if(d.board){boardStop=d.board;render()}
+ else if(d.to){to=d.to;showRoutes()}
+ else if(d.recent){[from,to]=recent[d.recent];showRoutes()}
+ else if("swap"in d){[from,to]=[to,from];render()}
+ else if(d.sort){sort=d.sort;render()}
+ else if(d.opt){sel=+d.opt;go("detail")}
+ else if("live"in d){live=!live;render();$("view").scrollTop=0}
+ else if(d.buy){const p=+d.buy;if(p>money)toast("Недостатньо коштів. Поповніть демо-гаманець у профілі.");else{money-=p;tickets.unshift(p);toast("Демо-квиток додано")}}
+ else if("refill"in d){money+=100;toast("Додано 100 ₴ (демо, без оплати)");render()}
+ else if(d.lookSet){look=d.lookSet;document.documentElement.dataset.look=look;render()}
+});
+$("view").addEventListener("input",e=>{if(e.target.id==="q")$("found").innerHTML=found(e.target.value);if(e.target.id==="time"&&e.target.value){const[h,m]=e.target.value.split(":").map(Number);time=h*60+m;auto=false}});
+$("view").addEventListener("change",e=>{if(e.target.id==="time"&&page==="results")render()});
+// неоновий контур Білої альтанки на горизонті
+const city=`<svg class="city" viewBox="0 0 400 90" fill="none" stroke="#6fe3ff" stroke-width="1.5" aria-hidden="true"><path d="M0 88H62V60h22v28h16V46h20v42h150M340 88h12V56h20v32h28"/><path d="M272 88h72M277 84h62M282 46h52M282 52h52M285 84V52M294 84V52M303 84V52M313 84V52M322 84V52M331 84V52M286 46Q308 14 330 46M308 30V16"/></svg>`;
+$("splash").innerHTML=`<div class="floor"></div>${city}<div class="orb"><span class="ring3"></span><span class="ring3 in"></span><div class="core">${mark(100,true)}</div></div><b>Їдемо</b><p>ПОЛТАВА</p><div class="load"><i></i></div>`;
+$("splash").onclick=()=>$("splash").hidden=true;
+render();
+let rz;addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(()=>{view=null;render()},150)});
+let drag=null,moved=false;
+$("view").addEventListener("pointerdown",e=>{moved=false;const m=e.target.closest(".stage .map,#side .map");if(m)drag={x:e.clientX,y:e.clientY,v:[...view],k:Math.max(view[2]/m.clientWidth,view[3]/m.clientHeight),m}});
+addEventListener("pointermove",e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.hypot(dx,dy)>6)moved=true;if(!moved)return;view=[drag.v[0]-dx*drag.k,drag.v[1]-dy*drag.k,drag.v[2],drag.v[3]];drag.m.setAttribute("viewBox",view.join(" "))});
+addEventListener("pointerup",()=>drag=null);addEventListener("pointercancel",()=>drag=null);
+document.addEventListener("click",e=>{if(moved){e.stopPropagation();moved=false}},true);
+setInterval(()=>{if(!auto||time===kyiv()||document.activeElement?.tagName==="INPUT")return;time=kyiv();if(["trip","board","results"].includes(page))render()},10000);
+</script>
